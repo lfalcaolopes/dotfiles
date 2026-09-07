@@ -271,6 +271,21 @@
     "command": "workbench.action.terminal.paste",
     "when": "terminalFocus"
   },
+
+  // Codex and Claude Code attach images by reading the clipboard themselves
+  // when they receive a raw 0x16 at the pty, which is what ctrl+v used to
+  // deliver before the binding above started consuming it. VS Code's own paste
+  // only ever writes the clipboard's text flavour, so an image is lost.
+  // Sending the byte explicitly restores image paste for whichever TUI has the
+  // foreground, without changing what ctrl+v does.
+  {
+    "key": "ctrl+alt+v",
+    "command": "workbench.action.terminal.sendSequence",
+    "args": {
+      "text": "\u0016"
+    },
+    "when": "terminalFocus"
+  },
   {
     "key": "ctrl+shift+x",
     "command": "workbench.action.terminal.kill",
