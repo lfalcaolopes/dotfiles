@@ -235,6 +235,42 @@
 
 
   // --- TERMINAL ---
+
+  // Omarchy binds SUPER+C/SUPER+V to a synthetic chord and picks the variant
+  // from the window's "terminal" tag. VS Code's class "code" is untagged, so
+  // the panel receives a plain ctrl+c / ctrl+v, which VS Code leaves unbound
+  // on Linux (its own defaults are ctrl+shift+c / ctrl+shift+v). Binding both
+  // pairs here makes copy and paste work for TUIs that rely on the terminal to
+  // perform the paste, such as codex.
+  //
+  // ctrl+c uses copyAndClearSelection so the selection is dropped after the
+  // copy: a second ctrl+c then falls through as SIGINT instead of copying
+  // again. This is what VS Code itself binds to ctrl+c on Windows.
+  //
+  // ctrl+insert / shift+insert are bound too so the tagged-terminal variant of
+  // the chord also lands. shift+insert overrides VS Code's default
+  // terminal.pasteSelection, which pastes the primary selection instead of the
+  // clipboard; pasting the clipboard is the intended behaviour here.
+  {
+    "key": "ctrl+c",
+    "command": "workbench.action.terminal.copyAndClearSelection",
+    "when": "terminalFocus && terminalTextSelected"
+  },
+  {
+    "key": "ctrl+insert",
+    "command": "workbench.action.terminal.copySelection",
+    "when": "terminalFocus && terminalTextSelected"
+  },
+  {
+    "key": "ctrl+v",
+    "command": "workbench.action.terminal.paste",
+    "when": "terminalFocus"
+  },
+  {
+    "key": "shift+insert",
+    "command": "workbench.action.terminal.paste",
+    "when": "terminalFocus"
+  },
   {
     "key": "ctrl+shift+x",
     "command": "workbench.action.terminal.kill",
