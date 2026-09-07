@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Study layout, built on whatever workspace is currently focused:
+#
+#   +----------------+-----------+
+#   |                |  obsidian |
+#   |    zen-study   +-----------+
+#   |  (Teach index) |  ghostty  |
+#   +----------------+-----------+
+#
+# Usage: study-layout [file.html|url]
+#
+# Windows are placed one at a time, with an explicit focus before each split,
+# because dwindle positions a new window relative to whatever holds focus.
+# Launching them in parallel races and yields a different shape each run.
+#
+# The browser runs under its own remoting name, so its class is zen-study
+# rather than zen. That keeps it clear of the "^(zen)$ -> workspace 1" rule in
+# hyprland.lua and lets the layout live on any workspace. A separate profile
+# and --no-remote are required, otherwise it attaches to the running zen.
+
+set -uo pipefail
+
+readonly ZEN_BIN=/opt/zen-browser-bin/zen-bin
+readonly ZEN_PROFILE="$HOME/.local/share/zen-study-profile"
+readonly ZEN_CLASS='^zen-study$'
+readonly OBSIDIAN_CLASS='^md\.obsidian\.Obsidian$'
+readonly GHOSTTY_CLASS='^com\.mitchellh\.ghostty$'
+readonly TEACH_DIR="$HOME/notes/Teach"
+
+target=${1:-$TEACH_DIR}
+
+# The terminal opens beside whatever the browser is showing: the Teach index by
+# default, or the folder holding the file passed as an argument.
+if [ -d "$target" ]; then
+  workdir=$(realpath "$target")
+elif [ -f "$target" ]; then
+  workdir=$(dirname "$(realpath "$target")")
+else
+  workdir=$TEACH_DIR
+fi
+
+if [ -e "$target" ]; then
+  target="file://$(realpath "$target")"
+fi
+
+if [ ! -x "$ZEN_BIN" ]; then
+  echo "study-layout: $ZEN_BIN not found; is zen-browser-bin installed?" >&2
+  exit 1
+fi
+
+if [ ! -d "$workdir" ]; then
+  echo "study-layout: $workdir does not exist" >&2
+  exit 1
+fi
+
+ws=$(hyprctl activeworkspace -j | jq -r '.id')
+
+dispatch() { hyprctl dispatch "$1" >/dev/null 2>&1; }
+
+count_on_ws() {
+  hyprctl clients -j | jq --arg c "$1" --argjson w "$ws" \
+    '[.[] | select((.class | test($c)) and .workspace.id == $w)] | length'
+}
+
+first_addr() {
+  hyprctl clients -j | jq -r --arg c "$1" \
+    '[.[] | select(.class | test($c)) | .address] | first // empty'
+}
+
+wait_on_ws() {
+  local class=$1 want=$2 tries=0
+  until [ "$(count_on_ws "$class")" -ge "$want" ]; do
+    tries=$((tries + 1))
+    if [ "$tries" -gt 300 ]; then
+      echo "study-layout: timed out waiting for $class" >&2
+      return 1
+    fi
+    sleep 0.1
+  done
+}
+
+focus_addr() {
+  dispatch "hl.dsp.focus({ window = 'address:$1' })"
+  sleep 0.3
+}
+
+if [ -n "$(first_addr "$ZEN_CLASS")" ]; then
+  echo "study-layout: a study browser window is already open" >&2
+  exit 1
+fi
+
+# 1. Browser fills the workspace.
+mkdir -p "$ZEN_PROFILE"
+setsid env MOZ_APP_REMOTINGNAME=zen-study "$ZEN_BIN" \
+  --profile "$ZEN_PROFILE" --no-remote --new-window "$target" >/dev/null 2>&1 &
+wait_on_ws "$ZEN_CLASS" 1 || exit 1
+focus_addr "$(first_addr "$ZEN_CLASS")"
+
+# 2. Obsidian splits it along the longer edge and takes the right column.
+# Obsidian is Electron single-instance, so a second launch would only focus the
+# existing window. Move that window here instead, and launch only if none runs.
+obsidian_addr=$(first_addr "$OBSIDIAN_CLASS")
+if [ -n "$obsidian_addr" ]; then
+  focus_addr "$obsidian_addr"
+  dispatch "hl.dsp.window.move({ workspace = $ws })"
+else
+  setsid uwsm-app -- /usr/bin/obsidian >/dev/null 2>&1 &
+fi
+wait_on_ws "$OBSIDIAN_CLASS" 1 || exit 1
+focus_addr "$(first_addr "$OBSIDIAN_CLASS")"
+
+# 3. Ghostty splits the now-taller right column and takes the bottom half.
+ghostty_want=$(($(count_on_ws "$GHOSTTY_CLASS") + 1))
+setsid uwsm-app -- /usr/bin/ghostty --working-directory="$workdir" >/dev/null 2>&1 &
+wait_on_ws "$GHOSTTY_CLASS" "$ghostty_want" || exit 1
