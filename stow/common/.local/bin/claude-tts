@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Kokoro text-to-speech for Claude Code replies; see claude_tts.py.
+exec "$HOME/.local/share/claude-tts/venv/bin/python" "$HOME/.local/share/claude-tts/claude_tts.py" "$@"

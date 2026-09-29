@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Toggle voxtype dictation and send the transcript to the Claude Code tmux
+# session, regardless of which window has focus.
+#
+# Claude Code must run inside tmux, in the session named by
+# DICTATE_TARGET (default "claude"): tmux new -s claude claude
+#
+# First press starts recording. Second press stops, waits for the
+# transcript, types it into the target pane and presses Enter.
+# Set DICTATE_SUBMIT=0 to leave the text in the prompt without Enter.
+
+set -euo pipefail
+
+target="${DICTATE_TARGET:-claude}"
+submit="${DICTATE_SUBMIT:-1}"
+transcript="${XDG_RUNTIME_DIR:-/tmp}/dictate-to-claude.txt"
+
+fail() {
+  notify-send -u critical "Dictation" "$1"
+  exit 1
+}
+
+if [[ $(voxtype status) == recording ]]; then
+  voxtype record stop --wait --wait-file "$transcript" || exit 0
+
+  text=$(<"$transcript")
+  rm -f "$transcript"
+  [[ -n ${text//[[:space:]]/} ]] || exit 0
+
+  tmux send-keys -t "$target" -l -- "$text"
+  if [[ $submit == 1 ]]; then
+    # Claude Code treats a fast burst of keys as a paste; give it a moment
+    # before Enter so the submit is not swallowed into the pasted text.
+    sleep 0.2
+    tmux send-keys -t "$target" Enter
+  fi
+else
+  tmux has-session -t "$target" 2>/dev/null ||
+    fail "No tmux session '$target'. Start Claude Code with: cct"
+
+  # Talking over a reply cuts it off.
+  claude-tts stop
+  rm -f "$transcript"
+  voxtype record start --file="$transcript"
+fi

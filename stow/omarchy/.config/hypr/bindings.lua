@@ -24,3 +24,8 @@ o.bind("CTRL + ALT + SHIFT + TAB", "Reveal active window on top", hl.dsp.window.
 -- Study layout: browser on the Teach index at full height on the left,
 -- Obsidian top right, terminal bottom right, on the current workspace.
 o.bind("SUPER + SHIFT + U", "Study layout", "study-layout")
+
+-- Dictation that always lands in the Claude Code tmux session, not the
+-- focused window.
+o.bind("SUPER + D", "Dictate to Claude Code", "dictate-to-claude")
+o.bind("SUPER + ALT + D", "Stop Claude Code speaking", "claude-tts stop")

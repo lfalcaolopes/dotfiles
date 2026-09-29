@@ -49,6 +49,35 @@ teach-new() {
   cd "$d"
 }
 
+# Claude Code in the "claude" tmux session, which dictate-to-claude types
+# into, opened in the phone-call skill with replies read aloud by claude-tts.
+# Starts in the current directory; arguments go to claude. Only one session
+# exists at a time, so a running one in another directory is left alone
+# instead of being attached from the wrong place.
+cct() {
+  if tmux has-session -t claude 2>/dev/null; then
+    local dir
+    dir=$(tmux display-message -p -t claude '#{pane_current_path}')
+    if [[ "$dir" != "$PWD" ]]; then
+      echo "Claude Code is already running in $dir" >&2
+      echo "Exit it there, or run: tmux kill-session -t claude" >&2
+      return 1
+    fi
+  else
+    # Warm up the voice daemon so the first reply is not delayed by loading.
+    systemctl --user start --no-block claude-tts
+    tmux new-session -d -s claude -c "$PWD" -- claude "$@" \
+      --settings '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"claude-tts hook"}]}]}}' \
+      /phone-call || return 1
+  fi
+
+  if [[ -n "$TMUX" ]]; then
+    tmux switch-client -t claude
+  else
+    tmux attach-session -t claude
+  fi
+}
+
 eval "$(mise activate zsh)"
 eval "$(starship init zsh)"
 eval "$(zoxide init zsh)"
