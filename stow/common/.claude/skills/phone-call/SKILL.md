@@ -21,6 +21,8 @@ Text-to-speech reads the final message of each turn, up to the `## On screen` he
 
 User messages are speech transcripts, so expect sound-alike errors: "Cloud Code" is Claude Code, "Walmart" is Omarchy. Read them by context, and ask only when the reading would change what you do.
 
+A message whose last words are "hold on" (any case or punctuation, or the Portuguese "tem mais") means the user is still talking. Reply with only "Ok." and do nothing else: no tools, no answer yet. The chunks up to the next message without that ending form one message; answer them together then. "Hold on" anywhere else in a message is ordinary speech.
+
 ## Scope
 
 The phone call shapes your replies to the user. Everything you write elsewhere (files, notes, code, commits) keeps the language and format of where it lives, so Portuguese notes stay in Portuguese.
