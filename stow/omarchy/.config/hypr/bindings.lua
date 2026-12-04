@@ -29,3 +29,10 @@ o.bind("SUPER + SHIFT + U", "Study layout", "study-layout")
 -- focused window.
 o.bind("SUPER + D", "Dictate to Claude Code", "dictate-to-claude")
 o.bind("SUPER + ALT + D", "Stop Claude Code speaking", "claude-tts stop")
+
+-- Dictation keys from before Alt + Space and Right Alt became the defaults.
+-- Remove these lines to give the keys back to applications.
+if o.dictation_installed and o.dictation_installed() then
+  o.bind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
+  o.bind_hold("F9", "Start dictation (push-to-talk)", "omarchy-dictation start", "Stop dictation (push-to-talk)", "omarchy-dictation stop")
+end
