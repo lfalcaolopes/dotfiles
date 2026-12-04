@@ -9,8 +9,4 @@ hl.monitor({
   scale = 1,
 })
 
-for _, workspace in ipairs({ 1, 2, 3, 4, 5 }) do
-  hl.workspace_rule({ workspace = tostring(workspace), monitor = primary })
-end
-
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })

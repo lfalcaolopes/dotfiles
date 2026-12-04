@@ -27,8 +27,3 @@ hl.monitor({
   scale = 1,
 })
 
--- As workspaces 1-5 já ficam no primário por monitors.lua, que casa pela mesma
--- descrição e segue valendo.
-for _, workspace in ipairs({ 6, 7, 8, 9, 10 }) do
-  hl.workspace_rule({ workspace = tostring(workspace), monitor = secondary })
-end
